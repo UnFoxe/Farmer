@@ -36,11 +36,11 @@ export function createFarmGrid({
    * Генерация детерминирована по сиду — поле не меняется при перезагрузке.
    */
   const WORLD_BACKGROUNDS = [
-    '/src/images/tile/world.png',
-    '/src/images/tile/world_2.png',
-    '/src/images/tile/world_3.png',
-    '/src/images/tile/world_4.png',
-    '/src/images/tile/world_5.png',
+    new URL('../images/tile/world.png', import.meta.url).href,
+    new URL('../images/tile/world_2.png', import.meta.url).href,
+    new URL('../images/tile/world_3.png', import.meta.url).href,
+    new URL('../images/tile/world_4.png', import.meta.url).href,
+    new URL('../images/tile/world_5.png', import.meta.url).href,
   ];
 
   const resolvedWorldSeed = worldSeed || `seed-${Date.now()}-${Math.random().toString(36).slice(2)}`;

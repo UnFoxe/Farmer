@@ -138,9 +138,9 @@ const TILE_SIZE = 128;
 let selectedTool = ''; // 'hoe' | 'shovel' | '' (пустые руки / рука)
 let roseMenuHoveredTool = null;
 const TOOL_ICONS = {
-  hoe: '<img src="/src/images/icon/hoe.png" class="tool-cell-img" alt="Мотыга" />',
-  shovel: '<img src="/src/images/icon/shovel.png" class="tool-cell-img" alt="Лопата" />',
-  empty: '<img src="/src/images/icon/hand.png" class="tool-cell-img" alt="Рука" />',
+  hoe: `<img src="${new URL('./images/icon/hoe.png', import.meta.url).href}" class="tool-cell-img" alt="Мотыга" />`,
+  shovel: `<img src="${new URL('./images/icon/shovel.png', import.meta.url).href}" class="tool-cell-img" alt="Лопата" />`,
+  empty: `<img src="${new URL('./images/icon/hand.png', import.meta.url).href}" class="tool-cell-img" alt="Рука" />`,
 };
 const TOOL_LABELS = {
   hoe: 'Мотыга',
