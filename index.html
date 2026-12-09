@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Моя ферма</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="character-profile">
+          <button id="avatar-button" class="avatar-button" type="button" aria-label="Открыть профиль персонажа">
+            <img class="character-avatar" src="/src/images/icon/avatar.jpg" alt="" />
+          </button>
+          <div class="level-badge" aria-label="Уровень и опыт персонажа">
+            <span class="level-icon" aria-hidden="true">★</span>
+            <span class="level-summary">
+              <span class="level-label">Уровень <b id="level-value">1</b></span>
+              <span class="experience-label"><b id="experience-value">0/100</b> опыта</span>
+            </span>
+          </div>
+        </div>
+        <div class="topbar-status">
+          <div id="coordinates" class="coordinates-badge" aria-label="Координаты персонажа">X: 0 Y: 0</div>
+          <div class="money-badge" aria-label="Баланс">
+            <span class="coin-icon" aria-hidden="true">₽</span>
+            <span id="money-value">100</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="farm-stage">
+        <div id="farm-grid" class="farm-grid" role="grid" aria-label="Фермерская карта">
+          <div id="player" class="player direction-down" role="img" aria-label="Персонаж"></div>
+        </div>
+      </main>
+
+      <button id="inventory-button" class="inventory-button" type="button" aria-label="Открыть инвентарь">
+        <span class="inventory-icon" aria-hidden="true"></span>
+        <span class="inventory-shortcut">C</span>
+      </button>
+      <button id="warehouse-button" class="side-action-button warehouse-button" type="button" aria-label="Открыть склад">
+        <span class="warehouse-action-icon" aria-hidden="true"></span>
+        <span class="side-action-shortcut warehouse-shortcut">Tab</span>
+      </button>
+      <button id="shop-button" class="side-action-button shop-button" type="button" aria-label="Открыть магазин">
+        <span class="shop-action-icon" aria-hidden="true"></span>
+        <span class="side-action-shortcut shop-shortcut">P</span>
+      </button>
+      <button id="orders-button" class="orders-button" type="button" aria-label="Открыть доску заказов">
+        <span class="orders-icon" aria-hidden="true"></span>
+        <span class="orders-shortcut">J</span>
+      </button>
+
+      <div id="tool-cell" class="tool-cell" role="button" aria-label="Инструменты" tabindex="0">
+        <div class="tool-cell-icon" id="tool-cell-icon" aria-hidden="true"></div>
+        <span class="tool-cell-shortcut" id="tool-cell-shortcut">R</span>
+      </div>
+      <div id="hotbar" class="hotbar" role="toolbar" aria-label="Пояс предметов"></div>
+      <div id="crop-tooltip" class="crop-tooltip" role="tooltip"></div>
+
+      <dialog id="rose-menu" class="rose-menu" aria-label="Круговое меню инструментов">
+        <div class="rose-center" id="rose-center" aria-hidden="true">✕</div>
+
+        <div class="rose-sector" data-sector="0" data-tool="hoe"></div>
+        <div class="rose-sector" data-sector="120" data-tool=""></div>
+        <div class="rose-sector" data-sector="240" data-tool="shovel"></div>
+
+        <div class="rose-boundary" data-angle="300"></div>
+        <div class="rose-boundary" data-angle="60"></div>
+        <div class="rose-boundary" data-angle="180"></div>
+
+        <div class="rose-item" data-tool="hoe" data-angle="0">
+          <img src="/src/images/icon/hoe.png" class="rose-item-icon" alt="Мотыга" />
+          <span class="rose-item-label">Мотыга</span>
+        </div>
+        <div class="rose-item" data-tool="" data-angle="120">
+          <img src="/src/images/icon/hand.png" class="rose-item-icon" alt="Рука" />
+          <span class="rose-item-label">Рука</span>
+        </div>
+        <div class="rose-item" data-tool="shovel" data-angle="240">
+          <img src="/src/images/icon/shovel.png" class="rose-item-icon" alt="Лопата" />
+          <span class="rose-item-label">Лопата</span>
+        </div>
+      </dialog>
+
+      <dialog id="inventory-section-dialog" class="inventory-section-dialog" aria-label="Инвентарь">
+        <section class="inventory-panel">
+          <header class="inventory-section-heading">
+            <h2>Инвентарь</h2>
+            <button class="close-inventory close-inventory-section" type="button" aria-label="Закрыть инвентарь">×</button>
+          </header>
+          <div id="inventory-inventory-host" class="inventory-section-host"></div>
+        </section>
+      </dialog>
+      <dialog id="warehouse-section-dialog" class="inventory-section-dialog" aria-label="Склад">
+        <section class="inventory-panel">
+          <header class="inventory-section-heading">
+            <h2>Склад</h2>
+            <button class="close-inventory close-inventory-section" type="button" aria-label="Закрыть склад">×</button>
+          </header>
+          <div id="inventory-warehouse-host" class="inventory-section-host"></div>
+        </section>
+      </dialog>
+      <dialog id="shop-section-dialog" class="inventory-section-dialog" aria-label="Магазин">
+        <section class="inventory-panel">
+          <header class="inventory-section-heading">
+            <h2>Магазин</h2>
+            <button class="close-inventory close-inventory-section" type="button" aria-label="Закрыть магазин">×</button>
+          </header>
+          <div id="inventory-shop-host" class="inventory-section-host"></div>
+        </section>
+      </dialog>
+      <dialog id="inventory-dialog" class="inventory-dialog" aria-label="Инвентарь">
+        <section class="inventory-panel">
+          <div class="inventory-tabs" role="tablist" aria-label="Вкладки инвентаря">
+            <button class="inventory-tab active" data-tab="inventory" role="tab" aria-selected="true">Инвентарь</button>
+            <button class="inventory-tab" data-tab="warehouse" role="tab" aria-selected="false">Склад</button>
+            <button class="inventory-tab" data-tab="shop" role="tab" aria-selected="false">Магазин</button>
+            <button id="close-inventory" class="close-inventory" type="button" aria-label="Закрыть инвентарь">×</button>
+          </div>
+          <p id="inventory-status" class="inventory-status" aria-live="polite"></p>
+
+          <div id="inventory-inventory-panel" class="inventory-tab-panel active">
+            <div id="inventory-slots" class="inventory-slots"></div>
+          </div>
+
+          <div id="inventory-warehouse-panel" class="inventory-tab-panel">
+            <div id="warehouse-list" class="warehouse-list"></div>
+          </div>
+
+          <div id="inventory-collection-panel" class="inventory-tab-panel">
+            <div id="collection-list" class="collection-list"></div>
+          </div>
+
+          <div id="inventory-shop-panel" class="inventory-tab-panel">
+            <div class="shop-content">
+              <div class="shop-list-panel">
+                <div class="shop-toolbar">
+                  <label class="shop-search">
+                    <input
+                      id="shop-search-input"
+                      class="shop-search-input"
+                      type="search"
+                      placeholder="Поиск по магазину"
+                      aria-label="Поиск по названию растения"
+                      autocomplete="off"
+                    />
+                  </label>
+                  <div class="shop-sort-buttons" role="group" aria-label="Сортировать магазин">
+                    <button class="shop-sort-btn" type="button" data-sort="name" aria-pressed="true">
+                      <span class="shop-sort-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20">
+                          <path d="M2.5 16 6.5 4l4 12M4 11h5M13 5h4l-4 5h4" />
+                        </svg>
+                      </span>
+                      <span class="shop-sort-direction" aria-hidden="true">
+                        <svg viewBox="0 0 12 16">
+                          <path class="sort-arrow-up" d="m3 7 3-3 3 3M6 4v5" />
+                          <path class="sort-arrow-down" d="m3 9 3 3 3-3M6 12V7" />
+                        </svg>
+                      </span>
+                    </button>
+                    <button class="shop-sort-btn" type="button" data-sort="price" aria-pressed="false">
+                      <span class="shop-sort-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20">
+                          <circle cx="10" cy="10" r="8" />
+                          <path d="M8 15V5h3.5a2.5 2.5 0 0 1 0 5H8m0 0h5" />
+                        </svg>
+                      </span>
+                      <span class="shop-sort-direction" aria-hidden="true">
+                        <svg viewBox="0 0 12 16">
+                          <path class="sort-arrow-up" d="m3 7 3-3 3 3M6 4v5" />
+                          <path class="sort-arrow-down" d="m3 9 3 3 3-3M6 12V7" />
+                        </svg>
+                      </span>
+                    </button>
+                    <button class="shop-sort-btn" type="button" data-sort="experience" aria-pressed="false">
+                      <span class="shop-sort-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20">
+                          <path d="m10 2.5 2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2-3.8-3.7 5.2-.8L10 2.5Z" />
+                        </svg>
+                      </span>
+                      <span class="shop-sort-direction" aria-hidden="true">
+                        <svg viewBox="0 0 12 16">
+                          <path class="sort-arrow-up" d="m3 7 3-3 3 3M6 4v5" />
+                          <path class="sort-arrow-down" d="m3 9 3 3 3-3M6 12V7" />
+                        </svg>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+                <div id="shop-items" class="shop-items"></div>
+              </div>
+              <div id="shop-preview" class="shop-preview">
+                <button
+                  id="shop-preview-close"
+                  class="shop-preview-close"
+                  type="button"
+                  aria-label="Скрыть описание растения"
+                >×</button>
+                <h2 class="shop-preview-name"></h2>
+                <div class="shop-preview-image" aria-hidden="true"></div>
+                <div class="shop-preview-info">
+                  <div class="shop-preview-row">
+                    <span class="shop-preview-label">Покупка</span>
+                    <span class="shop-preview-value">
+                      <span id="shop-preview-buy"></span>
+                      <span class="shop-preview-icon shop-preview-money-icon" aria-hidden="true">₽</span>
+                    </span>
+                  </div>
+                  <div class="shop-preview-row">
+                    <span class="shop-preview-label">Рост</span>
+                    <span class="shop-preview-value" id="shop-preview-grow"></span>
+                  </div>
+                  <div class="shop-preview-row">
+                    <span class="shop-preview-label">Продажа</span>
+                    <span class="shop-preview-value shop-preview-metrics">
+                      <span class="shop-preview-metric">
+                        <span id="shop-preview-sell"></span>
+                        <span class="shop-preview-icon shop-preview-money-icon" aria-hidden="true">₽</span>
+                      </span>
+                      <span class="shop-preview-metric">
+                        <span id="shop-preview-exp"></span>
+                        <span class="shop-preview-icon shop-preview-exp-icon" aria-hidden="true">★</span>
+                      </span>
+                    </span>
+                  </div>
+                  <div class="shop-preview-row">
+                    <span class="shop-preview-label">Уровень</span>
+                    <span class="shop-preview-value" id="shop-preview-level"></span>
+                  </div>
+                  <div class="shop-preview-row">
+                    <span class="shop-preview-label">На складе</span>
+                    <span class="shop-preview-value" id="shop-preview-stock">0</span>
+                  </div>
+                </div>
+                <button id="shop-buy-button" class="shop-buy-button" type="button">Выбрать</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </dialog>
+
+      <div id="inventory-backdrop" class="inventory-backdrop" aria-hidden="true"></div>
+      <dialog id="profile-dialog" class="profile-dialog" aria-label="Профиль персонажа">
+        <section class="profile-panel">
+          <button id="profile-close-button" class="profile-close-button" type="button" aria-label="Закрыть профиль">×</button>
+          <nav class="profile-menu" aria-label="Разделы профиля">
+            <button class="profile-tab active" type="button" data-profile-tab="statistics" aria-selected="true">Статистика</button>
+            <button class="profile-tab" type="button" data-profile-tab="collection" aria-selected="false">Коллекция</button>
+            <button class="profile-tab" type="button" data-profile-tab="settings" aria-selected="false">Настройки</button>
+          </nav>
+          <div class="profile-content">
+            <section class="profile-section active" data-profile-section="statistics">
+              <h2>Статистика</h2>
+              <div class="profile-stat">
+                <span>Деньги</span>
+                <strong><span class="coin-icon" aria-hidden="true">₽</span> <span id="profile-money-value">100</span></strong>
+              </div>
+            </section>
+            <section class="profile-section" data-profile-section="settings">
+              <h2>Настройки</h2>
+              <button id="reset-save-button" class="reset-save-button" type="button" aria-label="Сбросить сохранение">Сбросить сохранение</button>
+            </section>
+            <section class="profile-section" data-profile-section="collection">
+              <h2>Коллекция</h2>
+              <div id="profile-collection-host" class="profile-collection-host"></div>
+            </section>
+          </div>
+        </section>
+      </dialog>
+      <dialog id="orders-dialog" class="orders-dialog" aria-label="Доска заказов">
+        <section class="orders-panel">
+          <header class="orders-heading">
+            <div>
+              <h1>Доска заказов</h1>
+              <p>Выполняйте заказы и получайте монеты и дополнительный опыт</p>
+            </div>
+            <button id="close-orders" class="close-inventory" type="button" aria-label="Закрыть доску заказов">×</button>
+          </header>
+          <div id="order-cards" class="order-cards"></div>
+        </section>
+      </dialog>
+      <div id="orders-backdrop" class="orders-backdrop" aria-hidden="true"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

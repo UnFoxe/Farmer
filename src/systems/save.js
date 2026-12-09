@@ -1,0 +1,137 @@
+const SAVE_KEY = 'farm-game-save-v1';
+export const SAVE_VERSION = 3;
+
+/**
+ * Дефолтная структура сохранения. Новые поля добавляются сюда вместе с
+ * увеличением SAVE_VERSION; старые сохранения дополняются значениями по
+ * умолчанию в migrateSave().
+ */
+const DEFAULT_STATE = {
+  version: SAVE_VERSION,
+  money: null,
+  experience: 0,
+  level: 1,
+  plantCollection: {},
+  playerX: null,
+  playerY: null,
+  selectedSlot: 0,
+  inventory: [],
+  belt: [],
+  warehouse: [],
+  orders: [],
+  plots: {},
+  worldSeed: null,
+};
+
+/**
+ * Приводит сохранённый предмет к канонической форме { name, count }.
+ * Возвращает null для невалидных/устаревших записей (например, семена в инвентаре).
+ */
+export function normalizeSavedItem(item) {
+  if (!item || typeof item !== 'object' || typeof item.name !== 'string') {
+    return null;
+  }
+  // Мотыга убрана из предметов пояса/инвентаря — отсеиваем при загрузке сохранений
+  if (item.name === 'hoe') {
+    return null;
+  }
+  if (!Number.isInteger(item.count) || item.count < 1) {
+    return null;
+  }
+  return { name: item.name, count: item.count };
+}
+
+/**
+ * Миграция сохранения любой версии на текущую SAVE_VERSION.
+ * - Добавляет поле version, если отсутствует (считаем таким сохранение v1).
+ * - Дополняет отсутствующие поля значениями по умолчанию, чтобы новые фичи
+ *   не ломали старые сохранения.
+ * - Очищает битые записи инвентаря.
+ * Не мутирует исходный объект.
+ */
+export function migrateSave(saved) {
+  if (!saved || typeof saved !== 'object') {
+    return null;
+  }
+
+  const migrated = { ...saved, version: SAVE_VERSION };
+
+  // Числовые поля с защитой от отсутствия/битых значений
+  if (!Number.isFinite(migrated.money)) {
+    migrated.money = DEFAULT_STATE.money;
+  }
+  if (!Number.isFinite(migrated.experience)) {
+    migrated.experience = DEFAULT_STATE.experience;
+  }
+  if (!Number.isFinite(migrated.level) || migrated.level < 1) {
+    migrated.level = DEFAULT_STATE.level;
+  }
+  if (!Number.isInteger(migrated.selectedSlot) || migrated.selectedSlot < 0) {
+    migrated.selectedSlot = DEFAULT_STATE.selectedSlot;
+  }
+
+  // Объектные/массивные поля
+  if (!migrated.plantCollection || typeof migrated.plantCollection !== 'object') {
+    migrated.plantCollection = { ...DEFAULT_STATE.plantCollection };
+  }
+  if (!Array.isArray(migrated.inventory)) {
+    migrated.inventory = [];
+  } else {
+    migrated.inventory = migrated.inventory
+      .slice(0)
+      .map(normalizeSavedItem)
+      .filter((item) => item !== null);
+  }
+  if (!Array.isArray(migrated.belt)) {
+    migrated.belt = [];
+  } else {
+    migrated.belt = migrated.belt.slice(0).map(normalizeSavedItem).filter((item) => item !== null);
+  }
+  if (!Array.isArray(migrated.warehouse)) {
+    migrated.warehouse = [];
+  } else {
+    migrated.warehouse = migrated.warehouse.map(normalizeSavedItem).filter((item) => item !== null);
+  }
+  if (!Array.isArray(migrated.orders)) {
+    migrated.orders = DEFAULT_STATE.orders.slice();
+  }
+  if (!migrated.plots || typeof migrated.plots !== 'object') {
+    migrated.plots = { ...DEFAULT_STATE.plots };
+  }
+
+  // Координаты игрока — опциональны, но если есть, должны быть числами
+  if (!Number.isFinite(migrated.playerX)) {
+    migrated.playerX = DEFAULT_STATE.playerX;
+  }
+  if (!Number.isFinite(migrated.playerY)) {
+    migrated.playerY = DEFAULT_STATE.playerY;
+  }
+
+  return migrated;
+}
+
+/**
+ * Загружает сохранение из localStorage и прогоняет через миграцию.
+ * Возвращает мигрированное состояние или null, если сохранения нет/оно битое.
+ */
+export function loadSavedGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const saved = JSON.parse(raw);
+    return migrateSave(saved);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Сохраняет состояние игры. Добавляет/обновляет поле version.
+ * state — текущее состояние игры (denormalized, готовое к JSON).
+ */
+export function saveGame(state) {
+  const payload = { ...state, version: SAVE_VERSION };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+}
