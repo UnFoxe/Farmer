@@ -1,0 +1,77 @@
+src/
+├── main.js
+├── core/
+│   ├── game.js
+│   ├── gameLoop.js
+│   ├── input.js
+│   ├── camera.js
+│   ├── events.js
+│   └── state.js
+│
+├── systems/
+│   ├── farming.js
+│   ├── inventory.js
+│   ├── economy.js
+│   ├── progression.js
+│   ├── collection.js
+│   ├── quests.js
+│   ├── achievements.js
+│   ├── crafting.js
+│   ├── tools.js
+│   ├── time.js
+│   └── weather.js
+│
+├── world/
+│   ├── map.js
+│   ├── farm.js
+│   ├── zones.js
+│   ├── objects.js
+│   └── npc.js
+│
+├── ui/
+│   ├── ui.js
+│   ├── inventoryUI.js
+│   ├── shopUI.js
+│   ├── collectionUI.js
+│   ├── questUI.js
+│   ├── achievementsUI.js
+│   ├── craftingUI.js
+│   └── notifications.js
+│
+├── data/
+│   ├── resources.js
+│   ├── levels.js
+│   ├── recipes.js
+│   ├── quests.js
+│   ├── achievements.js
+│   ├── tools.js
+│   └── balance.js
+│
+├── save/
+│   ├── saveManager.js
+│   ├── migrations.js
+│   └── schema.js
+│
+└── utils/
+    ├── math.js
+    ├── grid.js
+    └── format.js
+
+
+Модуль	Что делает
+main.js	Инициализация и запуск
+gameLoop.js	Update/render цикл
+input.js	Клавиатура, мышь, hotbar
+state.js	Текущее состояние игры
+farming.js	Почва, посадка, рост, сбор
+inventory.js	Предметы, стеки, перенос
+economy.js	Покупка, продажа, денежные операции
+progression.js	XP, уровень игрока
+collection.js	XP и уровни культур
+quests.js	Заказы и ежедневные цели
+achievements.js	Достижения
+crafting.js	Рецепты и производство
+time.js	Игровой календарь и время
+weather.js	Погода
+saveManager.js	Сохранение и загрузка
+migrations.js	Переход между версиями сохранений
