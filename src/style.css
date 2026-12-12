@@ -665,68 +665,68 @@ body {
   z-index: 40;
   left: 25%;
   top: 43.75%;
-  width: 64px;
-  height: 128px;
-  transform: translate(-50%, -50%) scale(1.4);
+  width: 136px;
+  height: 192px;
+  transform: translate(-50%, -50%) scale(0.9333);
   pointer-events: none;
   image-rendering: pixelated;
-  background-image: url('./images/gg/idle.png');
+  background-image: url('./images/gg/fox.png');
   background-repeat: no-repeat;
-  background-size: 768px 960px;
-  background-position: -64px -64px;
+  background-size: 1152px 768px;
+  background-position: var(--sprite-column) var(--sprite-row);
   transform-origin: center;
 }
 
 .player.direction-down {
-  background-position-y: -64px;
+  --sprite-column: -24px;
+  --idle-row: 0px;
 }
 
-.player.direction-down-left,
-.player.direction-down-right {
-  background-position-y: -256px;
-}
-
-.player.direction-down-left,
-.player.direction-left,
-.player.direction-up-left {
-  transform: translate(-50%, -50%) scale(1.4) scaleX(-1);
-}
-
-.player.direction-left,
 .player.direction-right {
-  background-position-y: -448px;
-}
-
-.player.direction-up-left,
-.player.direction-up-right {
-  background-position-y: -640px;
+  --sprite-column: -608px;
+  --idle-row: 0px;
 }
 
 .player.direction-up {
-  background-position-y: -832px;
+  --sprite-column: -24px;
+  --idle-row: -384px;
+}
+
+.player.direction-left {
+  --sprite-column: -608px;
+  --idle-row: -384px;
+}
+
+.player {
+  --sprite-row: var(--idle-row);
 }
 
 .player:not(.is-walking) {
   animation: hero-idle 0.8s steps(1, end) infinite;
 }
 
+.player:not(.is-walking).direction-left,
+.player:not(.is-walking).direction-right {
+  animation: none;
+}
+
 .player.is-walking {
-  background-image: url('./images/gg/walk.png');
+  --sprite-row: calc(var(--idle-row) - 192px);
   animation: hero-walk 0.48s steps(1, end) infinite;
 }
 
 @keyframes hero-idle {
-  0%, 100% { background-position-x: -64px; }
-  25% { background-position-x: -256px; }
-  50% { background-position-x: -448px; }
-  75% { background-position-x: -640px; }
+  0%, 100% { background-position: var(--sprite-column) var(--sprite-row); }
+  25% { background-position: calc(var(--sprite-column) - 136px) var(--sprite-row); }
+  50% { background-position: calc(var(--sprite-column) - 272px) var(--sprite-row); }
+  75% { background-position: calc(var(--sprite-column) - 408px) var(--sprite-row); }
 }
 
 @keyframes hero-walk {
-  0%, 100% { background-position-x: -64px; }
-  25% { background-position-x: -256px; }
-  50% { background-position-x: -448px; }
-  75% { background-position-x: -640px; }
+  0%, 100% { background-position: var(--sprite-column) var(--sprite-row); }
+  25% { background-position: calc(var(--sprite-column) - 136px) var(--sprite-row); }
+  50% { background-position: calc(var(--sprite-column) - 272px) var(--sprite-row); }
+  75% { background-position: calc(var(--sprite-column) - 408px) var(--sprite-row); }
 }
 
 .crop {

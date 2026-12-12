@@ -905,22 +905,16 @@ function updatePlayer(deltaSeconds) {
   playerElement.classList.toggle('is-walking', isMoving);
   if (isMoving) {
     let direction;
-    if (deltaY === 0) {
+    if (Math.abs(deltaX) > Math.abs(deltaY)) {
       direction = deltaX < 0 ? 'left' : 'right';
-    } else if (deltaX === 0) {
-      direction = deltaY < 0 ? 'up' : 'down';
     } else {
-      direction = `${deltaY < 0 ? 'up' : 'down'}-${deltaX < 0 ? 'left' : 'right'}`;
+      direction = deltaY < 0 ? 'up' : 'down';
     }
     playerElement.classList.remove(
       'direction-down',
-      'direction-down-left',
-      'direction-down-right',
       'direction-left',
       'direction-right',
       'direction-up',
-      'direction-up-left',
-      'direction-up-right',
     );
     playerElement.classList.add(`direction-${direction}`);
   }
