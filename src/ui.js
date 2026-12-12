@@ -76,6 +76,7 @@ export function createInventoryUI(dialog, onMove, onSellWarehouse, onSelectPlant
   const slotsElement = dialog.querySelector('#inventory-slots');
   const closeButton = dialog.querySelector('#close-inventory');
   const inventoryButton = document.querySelector('#inventory-button');
+  const profileButton = document.querySelector('#avatar-button');
   const shopButton = document.querySelector('#shop-button');
   const backdrop = document.querySelector('#inventory-backdrop');
   const tabButtons = dialog.querySelectorAll('.inventory-tab');
@@ -83,6 +84,7 @@ export function createInventoryUI(dialog, onMove, onSellWarehouse, onSelectPlant
   const slotElements = [];
   const collectionListElement = document.querySelector('#collection-list');
   const collectionTabButton = dialog.querySelector('.inventory-tab[data-tab="collection"]');
+  const profileCollectionTabButton = document.querySelector('.profile-tab[data-profile-tab="collection"]');
   const warehouseListElement = document.querySelector('#warehouse-list');
   const warehouseTabButton = dialog.querySelector('.inventory-tab[data-tab="warehouse"]');
   const collectionTabAlert = document.createElement('span');
@@ -91,10 +93,16 @@ export function createInventoryUI(dialog, onMove, onSellWarehouse, onSelectPlant
   collectionTabAlert.setAttribute('aria-hidden', 'true');
   collectionTabButton?.append(collectionTabAlert);
 
-  const inventoryButtonAlert = document.createElement('span');
-  inventoryButtonAlert.className = 'inventory-button-alert';
-  inventoryButtonAlert.setAttribute('aria-hidden', 'true');
-  inventoryButton.append(inventoryButtonAlert);
+  const profileCollectionTabAlert = document.createElement('span');
+  profileCollectionTabAlert.className = 'collection-tab-alert';
+  profileCollectionTabAlert.textContent = '!';
+  profileCollectionTabAlert.setAttribute('aria-hidden', 'true');
+  profileCollectionTabButton?.append(profileCollectionTabAlert);
+
+  const profileButtonAlert = document.createElement('span');
+  profileButtonAlert.className = 'profile-button-alert';
+  profileButtonAlert.setAttribute('aria-hidden', 'true');
+  profileButton.append(profileButtonAlert);
 
   // ---------- Состояние продажи со склада ----------
   let openSellCard = null; // resource name с открытой панелью продажи
@@ -1052,16 +1060,21 @@ export function createInventoryUI(dialog, onMove, onSellWarehouse, onSelectPlant
 
   function updateCollectionAlerts(show) {
     collectionTabAlert.style.display = show ? 'inline-flex' : 'none';
+    profileCollectionTabAlert.style.display = show ? 'inline-flex' : 'none';
     collectionTabButton?.setAttribute(
       'aria-label',
       show ? 'Коллекция, есть не собранные награды' : 'Коллекция',
     );
-    inventoryButtonAlert.style.display = show ? 'block' : 'none';
-    inventoryButton.setAttribute(
+    profileCollectionTabButton?.setAttribute(
+      'aria-label',
+      show ? 'Коллекция, есть не собранные награды' : 'Коллекция',
+    );
+    profileButtonAlert.style.display = show ? 'block' : 'none';
+    profileButton.setAttribute(
       'aria-label',
       show
-        ? `Открыть инвентарь, есть не собранные награды в коллекции`
-        : 'Открыть инвентарь',
+        ? 'Открыть профиль персонажа, есть не собранные награды в коллекции'
+        : 'Открыть профиль персонажа',
     );
   }
 
