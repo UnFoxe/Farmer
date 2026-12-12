@@ -336,6 +336,10 @@ body {
   font-size: 20px;
 }
 
+[data-profile-section="statistics"] .profile-stat + .profile-stat {
+  margin-top: 12px;
+}
+
 .coordinates-badge {
   min-width: 116px;
   height: 40px;

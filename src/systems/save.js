@@ -1,5 +1,5 @@
 const SAVE_KEY = 'farm-game-save-v1';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /**
  * Дефолтная структура сохранения. Новые поля добавляются сюда вместе с
@@ -21,6 +21,12 @@ const DEFAULT_STATE = {
   orders: [],
   orderBoardRefreshAt: 0,
   recentOrderSignatures: [],
+  statistics: {
+    playTimeMs: 0,
+    harvestedCrops: 0,
+    earnedMoney: 0,
+    completedOrders: 0,
+  },
   plots: {},
   worldSeed: null,
 };
@@ -107,6 +113,25 @@ export function migrateSave(saved) {
       .filter((signature) => typeof signature === 'string')
       .slice(-30);
   }
+  const statistics = migrated.statistics
+    && typeof migrated.statistics === 'object'
+    && !Array.isArray(migrated.statistics)
+    ? migrated.statistics
+    : {};
+  migrated.statistics = {
+    playTimeMs: Number.isFinite(statistics.playTimeMs)
+      ? Math.max(0, statistics.playTimeMs)
+      : 0,
+    harvestedCrops: Number.isFinite(statistics.harvestedCrops)
+      ? Math.max(0, Math.floor(statistics.harvestedCrops))
+      : 0,
+    earnedMoney: Number.isFinite(statistics.earnedMoney)
+      ? Math.max(0, statistics.earnedMoney)
+      : 0,
+    completedOrders: Number.isFinite(statistics.completedOrders)
+      ? Math.max(0, Math.floor(statistics.completedOrders))
+      : 0,
+  };
   if (!migrated.plots || typeof migrated.plots !== 'object') {
     migrated.plots = { ...DEFAULT_STATE.plots };
   }

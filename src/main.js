@@ -56,7 +56,10 @@ const ordersButton = document.querySelector('#orders-button');
 const avatarButton = document.querySelector('#avatar-button');
 const profileDialog = document.querySelector('#profile-dialog');
 const profileCloseButton = document.querySelector('#profile-close-button');
-const profileMoneyElement = document.querySelector('#profile-money-value');
+const profilePlayTimeElement = document.querySelector('#profile-stat-play-time');
+const profileHarvestedElement = document.querySelector('#profile-stat-harvested');
+const profileEarnedMoneyElement = document.querySelector('#profile-stat-earned-money');
+const profileCompletedOrdersElement = document.querySelector('#profile-stat-completed-orders');
 const profileTabs = document.querySelectorAll('[data-profile-tab]');
 const profileSections = document.querySelectorAll('[data-profile-section]');
 const isInventoryOpen = () => inventoryDialog.open
@@ -214,6 +217,22 @@ if (Array.isArray(savedGame?.warehouse)) {
   );
 }
 
+const savedStatistics = savedGame?.statistics ?? {};
+const statistics = {
+  playTimeMs: Number.isFinite(savedStatistics.playTimeMs)
+    ? Math.max(0, savedStatistics.playTimeMs)
+    : 0,
+  harvestedCrops: Number.isFinite(savedStatistics.harvestedCrops)
+    ? Math.max(0, Math.floor(savedStatistics.harvestedCrops))
+    : 0,
+  earnedMoney: Number.isFinite(savedStatistics.earnedMoney)
+    ? Math.max(0, savedStatistics.earnedMoney)
+    : 0,
+  completedOrders: Number.isFinite(savedStatistics.completedOrders)
+    ? Math.max(0, Math.floor(savedStatistics.completedOrders))
+    : 0,
+};
+
 const recentOrderSignatures = Array.isArray(savedGame?.recentOrderSignatures)
   ? savedGame.recentOrderSignatures.filter((signature) => typeof signature === 'string')
     .slice(-RECENT_ORDER_HISTORY_LIMIT)
@@ -365,6 +384,7 @@ function persistSave() {
     orders,
     orderBoardRefreshAt,
     recentOrderSignatures,
+    statistics,
     plots: serialisablePlots,
     worldSeed: grid.getWorldSeed(),
   });
@@ -411,6 +431,39 @@ function renderLevel() {
   }
 }
 
+function renderStatistics() {
+  const totalSeconds = Math.floor(statistics.playTimeMs / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (profilePlayTimeElement) {
+    profilePlayTimeElement.textContent = [
+      String(hours).padStart(2, '0'),
+      String(minutes).padStart(2, '0'),
+      String(seconds).padStart(2, '0'),
+    ].join(':');
+  }
+  if (profileHarvestedElement) {
+    profileHarvestedElement.textContent = statistics.harvestedCrops.toLocaleString('ru-RU');
+  }
+  if (profileEarnedMoneyElement) {
+    profileEarnedMoneyElement.textContent = statistics.earnedMoney.toLocaleString('ru-RU');
+  }
+  if (profileCompletedOrdersElement) {
+    profileCompletedOrdersElement.textContent = statistics.completedOrders.toLocaleString('ru-RU');
+  }
+}
+
+function recordMoneyEarned(amount) {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return;
+  }
+  statistics.earnedMoney += amount;
+  renderStatistics();
+  persistSave();
+}
+
 function addPlantExperience(resourceName) {
   const previousLevel = plantCollection[resourceName]?.level ?? 1;
   const result = addExperienceToPlant(resourceName);
@@ -447,6 +500,7 @@ function collectPlantReward(resourceName, cardElement) {
   );
 
   if (amount > 0) {
+    recordMoneyEarned(amount);
     const resource = RESOURCES[resourceName];
     notifications.show({
       title: 'Награда коллекции',
@@ -621,6 +675,9 @@ function completeOrder(orderId) {
 
   money += order.rewardMoney;
   moneyElement.textContent = Number.isInteger(money) ? String(money) : money.toFixed(1);
+  statistics.earnedMoney += order.rewardMoney;
+  statistics.completedOrders += 1;
+  renderStatistics();
   addExperiencePoints(order.rewardExperience, false);
   orders[orderIndex] = {
     ...order,
@@ -640,7 +697,12 @@ function completeOrder(orderId) {
 }
 
 function addResourceToWarehouse(resourceName) {
-  return economy.addResourceToWarehouse(resourceName);
+  const added = economy.addResourceToWarehouse(resourceName);
+  if (added) {
+    statistics.harvestedCrops += 1;
+    renderStatistics();
+  }
+  return added;
 }
 
 function sellWarehouseItem(index, count = 1) {
@@ -648,6 +710,7 @@ function sellWarehouseItem(index, count = 1) {
   const result = economy.sellWarehouseItem(index, money, count);
   if (result.success) {
     money = result.money;
+    recordMoneyEarned(result.totalPrice);
     moneyElement.textContent = Number.isInteger(money)
       ? String(money)
       : money.toFixed(1);
@@ -1023,6 +1086,9 @@ function frame(time) {
     ? Math.min(time - previousFrameTime, 100)
     : 0;
   previousFrameTime = time;
+  if (!document.hidden) {
+    statistics.playTimeMs += deltaMs;
+  }
 
   if (isInventoryOpen() || roseMenu.open) {
     pressedKeys.clear();
@@ -1076,6 +1142,7 @@ function frame(time) {
   updateInteractionTarget();
   if (time - lastSaveTime >= 1000) {
     lastSaveTime = time;
+    renderStatistics();
     persistSave();
   }
   requestAnimationFrame(frame);
@@ -1265,6 +1332,7 @@ moneyElement.textContent = Number.isInteger(money)
   ? String(money)
   : money.toFixed(1);
 renderLevel();
+renderStatistics();
 selectHotbarSlot(selectedSlot);
 updatePlayer(0);
 hotbarElement.addEventListener('wheel', onHotbarWheel, { passive: false });
@@ -1507,21 +1575,6 @@ profileTabs.forEach((tab) => {
     }
   });
 });
-
-const syncProfileMoney = () => {
-  if (profileMoneyElement) {
-    profileMoneyElement.textContent = moneyElement?.textContent ?? '0';
-  }
-};
-
-syncProfileMoney();
-if (moneyElement) {
-  new MutationObserver(syncProfileMoney).observe(moneyElement, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-  });
-}
 
 window.addEventListener('click', (event) => {
   if (
