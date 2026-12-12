@@ -29,7 +29,11 @@ import {
   canCompleteOrder,
   createReplacementOrder,
   deliverOrderItems,
+  getOrderSignature,
   normalizeOrders,
+  ORDER_BOARD_REFRESH_MS,
+  ORDER_COOLDOWN_MS,
+  RECENT_ORDER_HISTORY_LIMIT,
 } from './systems/orders.js';
 import './style.css';
 
@@ -134,6 +138,7 @@ let eHeld = false;
 let rHeld = false;
 let lastHarvestTime = 0;
 let lastEPlantTileKey = null;
+let lastOrderTimerUpdate = 0;
 const TILE_SIZE = 128;
 
 // ---------- Инструменты (ячейка слева от пояса + меню "роза") ----------
@@ -209,7 +214,36 @@ if (Array.isArray(savedGame?.warehouse)) {
   );
 }
 
-const orders = normalizeOrders(savedGame?.orders, playerLevel);
+const recentOrderSignatures = Array.isArray(savedGame?.recentOrderSignatures)
+  ? savedGame.recentOrderSignatures.filter((signature) => typeof signature === 'string')
+    .slice(-RECENT_ORDER_HISTORY_LIMIT)
+  : [];
+const orders = normalizeOrders(
+  savedGame?.orders,
+  playerLevel,
+  RESOURCES,
+  recentOrderSignatures,
+);
+let orderBoardRefreshAt = Number.isFinite(savedGame?.orderBoardRefreshAt)
+  && savedGame.orderBoardRefreshAt > 0
+  ? savedGame.orderBoardRefreshAt
+  : Date.now() + ORDER_BOARD_REFRESH_MS;
+
+function rememberOrder(order) {
+  if (!order || order.items.length === 0) {
+    return;
+  }
+  const signature = getOrderSignature(order);
+  if (!recentOrderSignatures.includes(signature)) {
+    recentOrderSignatures.push(signature);
+  }
+  recentOrderSignatures.splice(
+    0,
+    Math.max(0, recentOrderSignatures.length - RECENT_ORDER_HISTORY_LIMIT),
+  );
+}
+
+orders.forEach(rememberOrder);
 
 // ---------- Экономика ----------
 const economy = createEconomy({
@@ -329,6 +363,8 @@ function persistSave() {
     belt: hotbar,
     warehouse,
     orders,
+    orderBoardRefreshAt,
+    recentOrderSignatures,
     plots: serialisablePlots,
     worldSeed: grid.getWorldSeed(),
   });
@@ -348,11 +384,6 @@ function addExperiencePoints(amount, shouldPersist = true) {
   if (newLevel > playerLevel) {
     playerLevel = newLevel;
     inventoryUI.setPlayerLevel(playerLevel);
-    orders.forEach((order, index) => {
-      if (!order.accepted) {
-        orders[index] = createReplacementOrder(playerLevel);
-      }
-    });
     ordersUI?.render();
     notifications.show({
       title: 'Новый уровень персонажа',
@@ -428,14 +459,9 @@ function collectPlantReward(resourceName, cardElement) {
     inventoryUI.refreshShopStock();
   }
 
-  money = economy.getMoney();
   moneyElement.textContent = Number.isInteger(money)
     ? String(money)
     : money.toFixed(1);
-  inventoryUI.renderCollection();
-  inventoryUI.updateCollectionAlerts(
-    getAllPlantProgress().some((p) => (p.pendingReward ?? 0) > 0),
-  );
 
   return amount;
 }
@@ -525,20 +551,67 @@ function renderInventory() {
   ordersUI?.render();
 }
 
-function acceptOrder(orderId) {
-  const order = orders.find((entry) => entry.id === orderId);
-  if (!order || order.accepted) {
+function createNextOrder(urgent = false, now = Date.now()) {
+  const order = createReplacementOrder(
+    playerLevel,
+    RESOURCES,
+    recentOrderSignatures,
+    urgent,
+    now,
+  );
+  if (!order) {
+    throw new Error('Не удалось создать заказ: для текущего уровня нет доступных ресурсов.');
+  }
+  rememberOrder(order);
+  return order;
+}
+
+function updateOrders(now = Date.now()) {
+  const replacedSlots = new Set();
+  orders.forEach((order, index) => {
+    if (order.cooldownUntil && order.cooldownUntil <= now) {
+      orders[index] = createNextOrder(false, now);
+      replacedSlots.add(index);
+    } else if (order.urgent && order.expiresAt <= now) {
+      orders[index] = createNextOrder(false, now);
+      replacedSlots.add(index);
+    }
+  });
+
+  if (orderBoardRefreshAt <= now) {
+    const activeUrgentOrder = orders.some((order) => (
+      order.urgent && order.expiresAt > now && !order.cooldownUntil
+    ));
+    let urgentAssigned = activeUrgentOrder;
+    orders.forEach((order, index) => {
+      if (order.cooldownUntil || replacedSlots.has(index)) {
+        return;
+      }
+      const makeUrgent = !urgentAssigned;
+      orders[index] = createNextOrder(makeUrgent, now);
+      if (makeUrgent) {
+        urgentAssigned = true;
+      }
+    });
+    orderBoardRefreshAt += (
+      Math.floor((now - orderBoardRefreshAt) / ORDER_BOARD_REFRESH_MS) + 1
+    ) * ORDER_BOARD_REFRESH_MS;
+    replacedSlots.clear();
+    ordersUI?.render();
+    persistSave();
     return;
   }
-  order.accepted = true;
-  ordersUI.render();
-  persistSave();
+
+  if (replacedSlots.size > 0) {
+    ordersUI?.render();
+    persistSave();
+  }
 }
 
 function completeOrder(orderId) {
   const orderIndex = orders.findIndex((entry) => entry.id === orderId);
   const order = orders[orderIndex];
-  if (!order?.accepted || !canCompleteOrder(order, warehouse)) {
+  if (!order || order.cooldownUntil || !canCompleteOrder(order, warehouse)) {
     return;
   }
 
@@ -549,7 +622,12 @@ function completeOrder(orderId) {
   money += order.rewardMoney;
   moneyElement.textContent = Number.isInteger(money) ? String(money) : money.toFixed(1);
   addExperiencePoints(order.rewardExperience, false);
-  orders[orderIndex] = createReplacementOrder(playerLevel);
+  orders[orderIndex] = {
+    ...order,
+    urgent: false,
+    expiresAt: null,
+    cooldownUntil: Date.now() + ORDER_COOLDOWN_MS,
+  };
 
   renderInventory();
   inventoryUI.refreshShopStock();
@@ -854,14 +932,19 @@ function getNearestPlot() {
   return nearestPlot;
 }
 
-function interactWithNearestPlot() {
-  const tilePosition = getPlayerTilePosition();
-  const plot = grid.getPlot(tilePosition.column, tilePosition.row);
-  if (!plot) {
-    return;
+function interactWithSelectedPlot() {
+  const plot = getSelectedPlot();
+  if (!plot?.crop || !grid.isCropReady(plot)) {
+    return false;
   }
 
   grid.harvestPlot(plot, GAME.inventoryStackSize, addResourceToWarehouse);
+  return true;
+}
+
+function getSelectedPlot() {
+  const tilePosition = getPlayerTilePosition();
+  return grid.getPlot(tilePosition.column, tilePosition.row);
 }
 
 function createPlotUnderPlayer() {
@@ -953,12 +1036,17 @@ function frame(time) {
   const cropDeltaMs = lastCropTime ? now - lastCropTime : 0;
   lastCropTime = now;
   updateCrops(cropDeltaMs);
+  updateOrders(now);
+
+  if (ordersUI?.isOpen() && now - lastOrderTimerUpdate >= 1000) {
+    lastOrderTimerUpdate = now;
+    ordersUI.updateTimers();
+  }
 
   if (eHeld && !isInventoryOpen() && !roseMenu.open) {
-    const tilePosition = getPlayerTilePosition();
-    const plot = grid.getPlot(tilePosition.column, tilePosition.row);
+    const plot = getSelectedPlot();
 
-    if (plot?.crop && grid.isCropReady(plot) && !selectedTool) {
+    if (plot?.crop && grid.isCropReady(plot)) {
       if (now - lastHarvestTime > 200) {
         lastHarvestTime = now;
         const result = grid.harvestPlot(plot, GAME.inventoryStackSize, addResourceToWarehouse);
@@ -1053,6 +1141,12 @@ function onKeyDown(event) {
     const tilePosition = getPlayerTilePosition();
     const plot = grid.getPlot(tilePosition.column, tilePosition.row);
 
+    if (plot?.crop && grid.isCropReady(plot)) {
+      interactWithSelectedPlot();
+      eHeld = false;
+      return;
+    }
+
     if (selectedTool === 'hoe') {
       if (!plot) {
         createPlotUnderPlayer();
@@ -1075,10 +1169,6 @@ function onKeyDown(event) {
     }
 
     if (!selectedTool) {
-      if (plot?.crop && grid.isCropReady(plot)) {
-        interactWithNearestPlot();
-        return;
-      }
       if (selectedPlantForPlanting) {
         if (plantAtHighlightedPlot() === false) {
           eHeld = false;
@@ -1096,10 +1186,6 @@ function onKeyDown(event) {
       grid.renderPlot(plot);
       persistSave();
       return;
-    }
-
-    if (plot.crop && plot.crop.stage >= (plot.crop.stageTimesMs || CROP.wheatStageTimesMs).length) {
-      interactWithNearestPlot();
     }
   }
 
@@ -1162,9 +1248,10 @@ ordersUI = createOrdersUI({
   getWarehouseCount: (resourceName) => economy.getWarehouseCount(resourceName),
   resources: RESOURCES,
   getPlayerLevel: () => playerLevel,
-  onAccept: acceptOrder,
+  getBoardRefreshAt: () => orderBoardRefreshAt,
   onDeliver: completeOrder,
 });
+updateOrders();
 ordersButton.addEventListener('click', () => {
   if (isInventoryOpen()) {
     return;

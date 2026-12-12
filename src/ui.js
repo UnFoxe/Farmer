@@ -713,7 +713,10 @@ export function createInventoryUI(dialog, onMove, onSellWarehouse, onSelectPlant
       card.addEventListener('click', () => {
         const resourceName = card.dataset.resource;
         if (resourceName && onCollectReward) {
+          card.classList.remove('collection-tile-has-reward');
+          card.querySelector('.collection-tile-alert')?.remove();
           onCollectReward(resourceName, card);
+          renderCollection();
         }
       });
     });
