@@ -261,6 +261,12 @@
             </section>
             <section class="profile-section" data-profile-section="settings">
               <h2>Настройки</h2>
+              <div class="save-transfer-actions">
+                <button id="export-save-button" class="save-action-button" type="button">Экспортировать сохранение</button>
+                <button id="import-save-button" class="save-action-button" type="button">Импортировать сохранение</button>
+                <input id="import-save-file" type="file" accept=".json,application/json" hidden />
+              </div>
+              <p id="save-transfer-status" class="save-transfer-status" role="status" aria-live="polite"></p>
               <button id="reset-save-button" class="reset-save-button" type="button" aria-label="Сбросить сохранение">Сбросить сохранение</button>
             </section>
             <section class="profile-section" data-profile-section="collection">

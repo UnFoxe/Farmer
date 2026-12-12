@@ -135,3 +135,32 @@ export function saveGame(state) {
   const payload = { ...state, version: SAVE_VERSION };
   localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
 }
+
+export function exportSaveGame() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) {
+    throw new Error('Сохранение не найдено.');
+  }
+  return JSON.stringify(JSON.parse(raw), null, 2);
+}
+
+export function importSaveGame(raw) {
+  const saved = JSON.parse(raw);
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+    throw new Error('Файл не содержит сохранение игры.');
+  }
+
+  const version = saved.version ?? 1;
+  if (!Number.isInteger(version) || version < 1 || version > SAVE_VERSION) {
+    throw new Error('Версия сохранения не поддерживается.');
+  }
+  if (!Number.isFinite(saved.money) || !Number.isFinite(saved.experience)) {
+    throw new Error('В сохранении отсутствуют корректные данные персонажа.');
+  }
+
+  const migrated = migrateSave(saved);
+  if (!migrated) {
+    throw new Error('Не удалось прочитать сохранение.');
+  }
+  localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
+}

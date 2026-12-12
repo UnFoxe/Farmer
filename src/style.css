@@ -145,6 +145,13 @@ body {
   gap: 10px;
 }
 
+.save-transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.save-action-button,
 .reset-save-button {
   height: 40px;
   padding: 0 12px;
@@ -159,8 +166,25 @@ body {
   white-space: nowrap;
 }
 
+.save-action-button {
+  border-color: #8fa88e;
+  background: #405a3c;
+  color: #f1f5df;
+}
+
+.save-action-button:hover {
+  background: #54744c;
+}
+
 .reset-save-button:hover {
   background: #745248;
+}
+
+.save-transfer-status {
+  min-height: 1.4em;
+  margin: 10px 0;
+  color: #dfe9d5;
+  font-size: 13px;
 }
 
 .profile-dialog {

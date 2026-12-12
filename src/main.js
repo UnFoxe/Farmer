@@ -19,6 +19,8 @@ import {
   saveGame as savePersistedGame,
   SAVE_VERSION,
   normalizeSavedItem,
+  exportSaveGame,
+  importSaveGame,
 } from './systems/save.js';
 import { createEconomy } from './systems/economy.js';
 import { createNotificationCenter } from './notifications.js';
@@ -118,7 +120,7 @@ let lastVisibilityTime = Date.now();
 let selectedSlot = 0;
 let selectedPlantForPlanting = null;
 let lastPlantedResource = null;
-let isResettingSave = false;
+let isReplacingSave = false;
 let gridOriginColumn = -Math.floor(40 / 2);
 let gridOriginRow = -Math.floor(40 / 2);
 let viewportColumns = GAME.columns;
@@ -294,7 +296,7 @@ const grid = createFarmGrid({
 
 // ---------- Сохранение ----------
 function persistSave() {
-  if (isResettingSave) {
+  if (isReplacingSave) {
     return;
   }
 
@@ -1309,13 +1311,67 @@ window.addEventListener('keydown', onKeyDown);
 window.addEventListener('keyup', onKeyUp);
 window.addEventListener('blur', () => pressedKeys.clear());
 window.addEventListener('pagehide', () => {
-  if (!isResettingSave) {
+  if (!isReplacingSave) {
     persistSave();
   }
 });
 const resetSaveButton = document.querySelector('#reset-save-button');
+const exportSaveButton = document.querySelector('#export-save-button');
+const importSaveButton = document.querySelector('#import-save-button');
+const importSaveFileInput = document.querySelector('#import-save-file');
+const saveTransferStatus = document.querySelector('#save-transfer-status');
+
+exportSaveButton?.addEventListener('click', () => {
+  try {
+    persistSave();
+    const blob = new Blob([exportSaveGame()], { type: 'application/json' });
+    const downloadUrl = URL.createObjectURL(blob);
+    const downloadLink = document.createElement('a');
+    downloadLink.href = downloadUrl;
+    downloadLink.download = `farmer-save-${new Date().toISOString().slice(0, 10)}.json`;
+    downloadLink.click();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
+    if (saveTransferStatus) {
+      saveTransferStatus.textContent = 'Сохранение экспортировано.';
+    }
+  } catch (error) {
+    if (saveTransferStatus) {
+      saveTransferStatus.textContent = `Не удалось экспортировать сохранение: ${error.message}`;
+    }
+  }
+});
+
+importSaveButton?.addEventListener('click', () => {
+  importSaveFileInput?.click();
+});
+
+importSaveFileInput?.addEventListener('change', async () => {
+  const file = importSaveFileInput.files?.[0];
+  if (!file) {
+    return;
+  }
+
+  if (!window.confirm('Импорт заменит текущее сохранение. Продолжить?')) {
+    importSaveFileInput.value = '';
+    return;
+  }
+
+  try {
+    const raw = await file.text();
+    isReplacingSave = true;
+    importSaveGame(raw);
+    window.location.reload();
+  } catch (error) {
+    isReplacingSave = false;
+    if (saveTransferStatus) {
+      saveTransferStatus.textContent = `Не удалось импортировать сохранение: ${error.message}`;
+    }
+    importSaveFileInput.value = '';
+  }
+});
+
 resetSaveButton?.addEventListener('click', () => {
-  isResettingSave = true;
+  isReplacingSave = true;
   localStorage.removeItem('farm-game-save-v1');
   window.location.reload();
 });
